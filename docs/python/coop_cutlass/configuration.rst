@@ -90,9 +90,9 @@ Build-time CMake variables
 
 ``CUDA_COOP_CUTLASS_ALLOW_DIRTY_HEADER_BUNDLE``
    Defaults to ``OFF``. Allows a Git-worktree bundle when selected inputs are
-   modified or Git cannot verify them (including inputs marked
-   ``assume-unchanged`` or ``skip-worktree``), and records its source
-   revision as ``unknown``.
+   modified or Git cannot verify them, and records its source revision as
+   ``unknown``. Git cannot verify the contents behind tracked symbolic links
+   or inputs marked ``assume-unchanged`` or ``skip-worktree``.
 
 ``CUDA_COOP_CUTLASS_CCCL_SOURCE_REVISION``
    Defaults to empty. In a Git checkout, an explicit value must match the

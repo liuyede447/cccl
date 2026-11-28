@@ -319,6 +319,60 @@ def test_allow_dirty_header_bundle_forces_unknown_provenance(
     assert _bundle_provenance(build_root) == {"cccl_source_commit": "unknown"}
 
 
+@pytest.mark.parametrize(
+    ("relative_path", "is_directory", "bundled"),
+    [
+        ("cub/cub/linked.cuh", False, True),
+        ("cub/cub/semi;linked_directory", True, False),
+        ("libcudacxx/include/nv", True, True),
+        ("libcudacxx/include", True, True),
+        ("cub/cub/unused.txt", False, False),
+        ("lib/cmake/cub/unused-header-search.cmake.orig", False, False),
+        ("lib/cmake/cub/cub-header-search.cmake.in", False, True),
+        ("libcudacxx/include/cuda/std/CMakeLists.txt", False, False),
+    ],
+)
+def test_tracked_symlink_header_bundle_provenance(
+    tmp_path: Path, relative_path: str, is_directory: bool, bundled: bool
+) -> None:
+    _require_packaging_tools()
+    source_root = tmp_path / "cccl"
+    package_root = _prepare_minimal_cccl_source(source_root)
+    target = tmp_path / "target"
+    if is_directory:
+        target.mkdir()
+        header = target / "test.cuh"
+    else:
+        header = target
+    header.write_text("// original\n", encoding="utf-8")
+    link = source_root / relative_path
+    link.parent.mkdir(parents=True)
+    try:
+        link.symlink_to(target, target_is_directory=is_directory)
+    except OSError as exc:
+        if getattr(exc, "winerror", None) == 1314:
+            pytest.skip("creating symbolic links requires a Windows privilege")
+        raise
+
+    git_env = _isolated_git_env()
+    revision = _initialize_git_repository(source_root, git_env)
+    header.write_text("// modified\n", encoding="utf-8")
+    build = tmp_path / "build"
+    result = _configure_cuda_coop(package_root, build, git_env)
+    if bundled:
+        assert result.returncode != 0
+        assert "symbolic link" in result.stderr
+        result = _configure_cuda_coop(
+            package_root,
+            build,
+            git_env,
+            "-DCUDA_COOP_CUTLASS_ALLOW_DIRTY_HEADER_BUNDLE=ON",
+        )
+        revision = "unknown"
+    result.check_returncode()
+    assert _bundle_provenance(build) == {"cccl_source_commit": revision}
+
+
 def test_unrelated_dirty_file_preserves_head_revision(tmp_path: Path) -> None:
     _require_packaging_tools()
 
