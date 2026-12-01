@@ -96,6 +96,25 @@ workflows:
   #
   # IMPORTANT: Do NOT delete or remove the `override:` key below, even when it is empty.
   override:
+    # EXPERIMENTAL: only the eight fpmp accuracy sweep tests, to see how they fare on every host
+    # compiler and CTK before the full matrix. RESET THIS TO EMPTY BEFORE MERGING.
+    # Round 2: the configurations that failed in round 1 for reasons of this matrix. CTK 12.X takes
+    # gcc14 and clang19, the newest hosts it supports. The Windows wrapper joins its arguments
+    # without quoting, so a job gets one test path.
+    - { jobs: ['run_cpu'], project: 'target', ctk: '12.X', cxx: ['gcc14', 'clang19'],
+        args: '--preset libcudacxx --lit-precompile-tests "cuda/fp/units/fpmp/accuracy_sweep_arith.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_explog.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_pow.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_trig.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_invtrig.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_hyperbolic.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_special.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_rounding.pass.cpp"' }
+    - { jobs: ['run_gpu'], project: 'target', ctk: '12.X', cxx: ['gcc14', 'clang19'], gpu: 't4',
+        args: '--preset libcudacxx --lit-tests "cuda/fp/units/fpmp/accuracy_sweep_arith.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_explog.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_pow.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_trig.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_invtrig.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_hyperbolic.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_special.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_rounding.pass.cpp"' }
+    - { jobs: ['run_gpu'], project: 'target', ctk: '12.X', cxx: ['gcc14', 'clang19'], gpu: 'h100',
+        args: '--preset libcudacxx --lit-tests "cuda/fp/units/fpmp/accuracy_sweep_arith.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_explog.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_pow.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_trig.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_invtrig.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_hyperbolic.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_special.pass.cpp cuda/fp/units/fpmp/accuracy_sweep_rounding.pass.cpp"' }
+    - { jobs: ['run_cpu'], project: 'target', ctk: '12.0', cxx: 'msvc2019',
+        args: '--preset libcudacxx --lit-precompile-tests cuda/fp/units/fpmp/accuracy_sweep_arith.pass.cpp' }
+    - { jobs: ['run_cpu'], project: 'target', ctk: '12.0', cxx: 'msvc2019',
+        args: '--preset libcudacxx --lit-precompile-tests cuda/fp/units/fpmp/accuracy_sweep_special.pass.cpp' }
+    - { jobs: ['run_cpu'], project: 'target', ctk: '13.X', cxx: 'msvc',
+        args: '--preset libcudacxx --lit-precompile-tests cuda/fp/units/fpmp/accuracy_sweep_arith.pass.cpp' }
+    - { jobs: ['run_cpu'], project: 'target', ctk: '13.X', cxx: 'msvc',
+        args: '--preset libcudacxx --lit-precompile-tests cuda/fp/units/fpmp/accuracy_sweep_special.pass.cpp' }
 
   pull_request_fork:
     - {jobs: ['build'],                     project: ['libcudacxx', 'thrust', 'cudax'], std: 'max',  cxx: ['gcc', 'clang', 'msvc']}
